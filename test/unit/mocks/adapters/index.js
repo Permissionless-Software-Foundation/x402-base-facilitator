@@ -108,4 +108,26 @@ const localdb = {
   }
 }
 
-export default { ipfs, localdb };
+const facilitator = {
+    facilitator: {
+      getSupported: async () => {
+        return {
+          paymentKinds: ['x402'],
+          extensions: ['x402']
+        }
+      },
+      settle: async () => {
+        return {
+          paymentKinds: ['x402'],
+          extensions: ['x402']
+        }
+      },
+      verify: async () => {
+        return {
+          paymentKinds: ['x402'],
+          extensions: ['x402']
+        }
+      },
+    }
+}
+export default { ipfs, localdb, facilitator };

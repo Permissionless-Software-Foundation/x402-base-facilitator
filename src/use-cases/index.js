@@ -7,6 +7,9 @@
 // Local libraries
 import UserUseCases from './user.js'
 import { UsageUseCases } from './usage-use-cases.js'
+import SettleUseCases from './settle.js'
+import VerifyUseCases from './verify.js'
+import SupportedUseCases from './supported.js'
 
 class UseCases {
   constructor (localConfig = {}) {
@@ -20,6 +23,9 @@ class UseCases {
     // console.log('use-cases/index.js localConfig: ', localConfig)
     this.user = new UserUseCases(localConfig)
     this.usage = new UsageUseCases(localConfig)
+    this.settle = new SettleUseCases(localConfig)
+    this.verify = new VerifyUseCases(localConfig)
+    this.supported = new SupportedUseCases(localConfig)
   }
 
   // Run any startup Use Cases at the start of the app.
