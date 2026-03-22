@@ -57,6 +57,32 @@ class UsageUseCaseMock {
   }
 }
 
+class SupportedUseCaseMock {
+  async supported() {
+    return {
+      paymentKinds: ['x402'],
+      extensions: ['x402']
+    }
+  }
+}
+
+class SettleUseCaseMock {
+  async settle() {
+    return {
+      paymentKinds: ['x402'],
+      extensions: ['x402']
+    }
+  }
+}
+
+class VerifyUseCaseMock {
+  async verify() {
+    return {
+      paymentKinds: ['x402'],
+      extensions: ['x402']
+    }
+  }
+}
 class UseCasesMock {
   constuctor(localConfig = {}) {
     // this.user = new UserUseCaseMock(localConfig)
@@ -64,6 +90,10 @@ class UseCasesMock {
 
   user = new UserUseCaseMock()
   usage = new UsageUseCaseMock()
+  supported = new SupportedUseCaseMock()
+  settle = new SettleUseCaseMock()
+  verify = new VerifyUseCaseMock()
 }
+
 
 export default UseCasesMock;

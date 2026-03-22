@@ -14,6 +14,9 @@ import LogsRESTController from './logs/index.js'
 import IpfsRESTController from './ipfs/index.js'
 import config from '../../../config/index.js'
 import UsageRESTController from './usage/index.js'
+import SettleRouter from './settle/index.js'
+import VerifyRouter from './verify/index.js'
+import SupportedRouter from './supported/index.js'
 
 class RESTControllers {
   constructor (localConfig = {}) {
@@ -53,6 +56,18 @@ class RESTControllers {
       const userRouter = new UserRouter(dependencies)
       userRouter.attach(app)
     }
+
+    // Attach the REST API Controllers associated with the /settle route
+    const settleRouter = new SettleRouter(dependencies)
+    settleRouter.attach(app)
+
+    // Attach the REST API Controllers associated with the /verify route
+    const verifyRouter = new VerifyRouter(dependencies)
+    verifyRouter.attach(app)
+
+    // Attach the REST API Controllers associated with the /supported route
+    const supportedRouter = new SupportedRouter(dependencies)
+    supportedRouter.attach(app)
 
     // Attach the REST API Controllers associated with the /contact route
     const contactRESTController = new ContactRESTController(dependencies)
