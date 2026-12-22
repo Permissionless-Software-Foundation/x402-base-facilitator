@@ -508,6 +508,14 @@ export async function executeSwap ({
   const gasEstimates = {}
   if (owner) {
     for (const step of steps) {
+      if (step.name === 'deposit' && approveNeeded) {
+        // The router pulls the USDC with transferFrom; while the router
+        // allowance is 0 the deposit simulation reverts ('TC:transfer failed').
+        // Skip it here — the --yes path sends the approve (and waits for its
+        // receipt) before the deposit.
+        logger.log('  simulated deposit: skipped (router allowance is 0; approve is sent first)')
+        continue
+      }
       const estimate = await publicClient.estimateGas({
         account: owner,
         to: step.tx.to,
