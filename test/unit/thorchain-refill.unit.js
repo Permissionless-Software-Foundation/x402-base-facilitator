@@ -435,12 +435,13 @@ describe('#thorchain-refill', () => {
       assert.isTrue(result.plan.approveNeeded)
       assert.equal(result.plan.steps.length, 2)
       assert.isTrue(publicClient.readContract.calledOnce)
-      assert.equal(publicClient.estimateGas.callCount, 2)
+      assert.equal(publicClient.estimateGas.callCount, 1, 'deposit simulation is skipped while the router allowance is 0')
       assert.isFalse(walletClient.sendTransaction.called)
       assert.equal(result.gasEstimates.approve, 21000n)
-      assert.equal(result.gasEstimates.deposit, 21000n)
+      assert.isUndefined(result.gasEstimates.deposit)
       assert.include(logger.lines.join('\n'), 'Dry run complete')
       assert.include(logger.lines.join('\n'), 'approve: needed')
+      assert.include(logger.lines.join('\n'), 'simulated deposit: skipped')
     })
 
     it('should skip approve when allowance is already sufficient', async () => {
