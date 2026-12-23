@@ -91,10 +91,12 @@ function makeLogger () {
   }
 }
 
-function makePublicClient ({ allowance = 0n, estimateGas = 21000n, receiptStatus = 'success' } = {}) {
+function makePublicClient ({ allowance = 0n, estimateGas = 21000n, receiptStatus = 'success', pendingNonces = [4, 5] } = {}) {
+  let nonceIndex = 0
   return {
     readContract: sinon.stub().resolves(allowance),
     estimateGas: sinon.stub().resolves(estimateGas),
+    getTransactionCount: sinon.stub().callsFake(async () => pendingNonces[Math.min(nonceIndex++, pendingNonces.length - 1)]),
     waitForTransactionReceipt: sinon.stub().resolves({ status: receiptStatus })
   }
 }
@@ -617,6 +619,16 @@ describe('#thorchain-refill', () => {
       assert.equal(depositCall.to, ROUTER)
       assert.equal(depositCall.data.slice(0, 10), '0x44bc937b')
 
+      assert.equal(publicClient.getTransactionCount.callCount, 2, 'a fresh nonce is fetched for each send')
+      assert.deepEqual(publicClient.getTransactionCount.firstCall.args[0], { address: result.plan.owner, blockTag: 'pending' })
+      assert.deepEqual(publicClient.getTransactionCount.secondCall.args[0], { address: result.plan.owner, blockTag: 'pending' })
+      assert.equal(approveCall.nonce, 4)
+      assert.equal(depositCall.nonce, 5)
+      assert.notEqual(depositCall.nonce, approveCall.nonce, 'deposit must not reuse the approve nonce')
+      assert.isTrue(publicClient.getTransactionCount.firstCall.calledBefore(walletClient.sendTransaction.firstCall))
+      assert.isTrue(publicClient.waitForTransactionReceipt.calledBefore(publicClient.getTransactionCount.secondCall))
+      assert.isTrue(publicClient.getTransactionCount.secondCall.calledBefore(walletClient.sendTransaction.secondCall))
+
       assert.isTrue(publicClient.waitForTransactionReceipt.calledOnce)
       assert.equal(publicClient.waitForTransactionReceipt.firstCall.args[0].hash, APPROVE_HASH)
       assert.isTrue(publicClient.waitForTransactionReceipt.calledBefore(walletClient.sendTransaction.secondCall))
@@ -648,7 +660,53 @@ describe('#thorchain-refill', () => {
       assert.equal(result.txHash, DEPOSIT_HASH)
       assert.equal(walletClient.sendTransaction.callCount, 1)
       assert.equal(publicClient.waitForTransactionReceipt.callCount, 0)
+      assert.equal(publicClient.getTransactionCount.callCount, 1)
+      assert.deepEqual(publicClient.getTransactionCount.firstCall.args[0], { address: result.plan.owner, blockTag: 'pending' })
+      assert.equal(walletClient.sendTransaction.firstCall.args[0].nonce, 4)
       assert.notInclude(logger.lines.join('\n'), TEST_KEY)
+    })
+
+    it('should not reuse the approve nonce when the RPC pending nonce lags behind the receipt', async () => {
+      const fetchImpl = sinon.stub().resolves(jsonResponse(quotePayload()))
+      // The RPC keeps reporting nonce 7 even after the approve receipt.
+      const publicClient = makePublicClient({ allowance: 0n, pendingNonces: [7] })
+      const walletClient = makeWalletClient([APPROVE_HASH, DEPOSIT_HASH])
+      const logger = makeLogger()
+
+      const result = await executeSwap({
+        usdc: '100',
+        dest: BCH_ADDR,
+        yes: true,
+        env: { THORCHAIN_REFILL_KEY: TEST_KEY },
+        fetchImpl,
+        publicClient,
+        walletClient,
+        now: NOW,
+        logger
+      })
+
+      assert.isTrue(result.broadcast)
+      assert.equal(walletClient.sendTransaction.callCount, 2)
+      assert.equal(publicClient.getTransactionCount.callCount, 2)
+      assert.equal(walletClient.sendTransaction.firstCall.args[0].nonce, 7)
+      assert.equal(walletClient.sendTransaction.secondCall.args[0].nonce, 8)
+      assert.notEqual(walletClient.sendTransaction.secondCall.args[0].nonce, walletClient.sendTransaction.firstCall.args[0].nonce)
+      assert.include(logger.lines.join('\n'), 'did not advance past 7; using 8')
+    })
+
+    it('should fetch a fresh nonce for each single-deposit re-run in the same process', async () => {
+      const fetchImpl = sinon.stub().resolves(jsonResponse(quotePayload()))
+      const publicClient = makePublicClient({ allowance: 500000000n, pendingNonces: [9, 10] })
+      const walletClient = makeWalletClient([DEPOSIT_HASH, DEPOSIT_HASH])
+      const env = { THORCHAIN_REFILL_KEY: TEST_KEY }
+
+      await executeSwap({ usdc: '100', dest: BCH_ADDR, yes: true, env, fetchImpl, publicClient, walletClient, now: NOW, logger: makeLogger() })
+      await executeSwap({ usdc: '100', dest: BCH_ADDR, yes: true, env, fetchImpl, publicClient, walletClient, now: NOW, logger: makeLogger() })
+
+      assert.equal(publicClient.getTransactionCount.callCount, 2)
+      assert.equal(walletClient.sendTransaction.callCount, 2)
+      assert.equal(walletClient.sendTransaction.firstCall.args[0].nonce, 9)
+      assert.equal(walletClient.sendTransaction.secondCall.args[0].nonce, 10)
     })
 
     it('should abort if the approve transaction reverts', async () => {

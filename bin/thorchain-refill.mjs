@@ -339,6 +339,19 @@ function createClients ({ rpcUrl, privateKey, providedPublicClient, providedWall
   return { publicClient, walletClient, account }
 }
 
+export async function getPendingNonce ({ publicClient, address }) {
+  if (!publicClient || typeof publicClient.getTransactionCount !== 'function') {
+    throw new Error('A public client with getTransactionCount is required to broadcast.')
+  }
+
+  const nonce = await publicClient.getTransactionCount({ address, blockTag: 'pending' })
+  if (!Number.isInteger(nonce) || nonce < 0) {
+    throw new Error(`Unable to resolve a pending nonce for ${address}: got ${nonce}.`)
+  }
+
+  return nonce
+}
+
 export async function readAllowance ({ publicClient, owner, router }) {
   const value = await publicClient.readContract({
     address: USDC_BASE_ADDRESS,
@@ -549,15 +562,31 @@ export async function executeSwap ({
 
   let approveHash = null
   let depositHash = null
+  let lastSentNonce = null
 
   for (const step of steps) {
+    // viem's local-account send path fills the nonce from RPC state that can
+    // be stale right after a receipt, reusing the previous tx's nonce. Fetch
+    // a fresh pending nonce right before each send and pass it explicitly.
+    // The approve receipt is awaited below before the deposit nonce is fetched.
+    const pendingNonce = await getPendingNonce({ publicClient, address: account.address })
+    let nonce = pendingNonce
+    if (lastSentNonce !== null && nonce <= lastSentNonce) {
+      // Guard against an RPC whose pending nonce has not caught up to the tx
+      // we just sent and confirmed; never reuse the previous nonce.
+      nonce = lastSentNonce + 1
+      logger.log(`  nonce: pending nonce ${pendingNonce} did not advance past ${lastSentNonce}; using ${nonce}`)
+    }
+
     const hash = await walletClient.sendTransaction({
       account,
       to: step.tx.to,
       data: step.tx.data,
-      value: step.tx.value
+      value: step.tx.value,
+      nonce
     })
-    logger.log(`  sent ${step.name}: ${hash}`)
+    lastSentNonce = nonce
+    logger.log(`  sent ${step.name}: ${hash} (nonce ${nonce})`)
 
     if (step.name === 'approve') {
       approveHash = hash
