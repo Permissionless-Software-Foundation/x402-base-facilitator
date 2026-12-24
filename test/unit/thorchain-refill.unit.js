@@ -160,7 +160,7 @@ describe('#thorchain-refill', () => {
     it('should use default min/max USDC policy', () => {
       const policy = getRefillPolicy({})
 
-      assert.equal(policy.min.baseUnits, 50000000n)
+      assert.equal(policy.min.baseUnits, 5000000n)
       assert.equal(policy.max.baseUnits, 2000000000n)
     })
 
@@ -178,14 +178,14 @@ describe('#thorchain-refill', () => {
     it('should accept amounts at the policy boundaries', () => {
       const policy = getRefillPolicy({})
 
-      assert.doesNotThrow(() => assertRefillPolicy(parseUsdcAmount('50'), policy))
+      assert.doesNotThrow(() => assertRefillPolicy(parseUsdcAmount('5'), policy))
       assert.doesNotThrow(() => assertRefillPolicy(parseUsdcAmount('2000'), policy))
     })
 
     it('should reject amounts below REFILL_MIN_USDC', () => {
       const policy = getRefillPolicy({})
 
-      assert.throws(() => assertRefillPolicy(parseUsdcAmount('49.99'), policy), /below REFILL_MIN_USDC/)
+      assert.throws(() => assertRefillPolicy(parseUsdcAmount('4.99'), policy), /below REFILL_MIN_USDC/)
     })
 
     it('should reject amounts above REFILL_MAX_USDC', () => {
@@ -512,7 +512,7 @@ describe('#thorchain-refill', () => {
       const fetchImpl = sinon.stub()
 
       try {
-        await executeSwap({ usdc: '49', dest: BCH_ADDR, fetchImpl, env: {}, now: NOW })
+        await executeSwap({ usdc: '4', dest: BCH_ADDR, fetchImpl, env: {}, now: NOW })
         assert.fail('Unexpected code path')
       } catch (err) {
         assert.include(err.message, 'below REFILL_MIN_USDC')

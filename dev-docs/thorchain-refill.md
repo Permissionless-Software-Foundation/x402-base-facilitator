@@ -8,7 +8,7 @@ PSFFPP pin-claim stash. It has no new dependencies (uses the existing `viem`).
 - **Dry-run by default.** `swap` prints the full plan and simulates with
   `estimateGas`; nothing is broadcast unless `--yes` is passed.
 - **Policy guards.** Refuses amounts outside `REFILL_MIN_USDC` / `REFILL_MAX_USDC`
-  (defaults `50` / `2000` USDC).
+  (defaults `5` / `2000` USDC).
 - **Fresh quote only.** Every `swap` fetches a new quote (never cached), requires
   at least 120s of remaining expiry, and checks
   `amount >= recommended_min_amount_in`.
@@ -26,7 +26,7 @@ PSFFPP pin-claim stash. It has no new dependencies (uses the existing `viem`).
 | `THORCHAIN_API_URL` | `https://gateway.liquify.com/chain/thorchain_api` |
 | `BASE_RPC_URL` | `https://mainnet.base.org` |
 | `THORCHAIN_REFILL_KEY` | unset (only needed to broadcast) |
-| `REFILL_MIN_USDC` | `50` |
+| `REFILL_MIN_USDC` | `5` |
 | `REFILL_MAX_USDC` | `2000` |
 
 Placeholder entries are in `env-example.sh`.
