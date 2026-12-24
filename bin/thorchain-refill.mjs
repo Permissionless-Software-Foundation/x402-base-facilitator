@@ -34,7 +34,11 @@ export const USDC_DECIMALS = 6
 export const THORCHAIN_DECIMALS = 8
 export const THORCHAIN_UNITS_PER_USDC_BASE_UNIT = 100n // 1e8 / 1e6
 
-export const DEFAULT_REFILL_MIN_USDC = 50
+// Client-side anti-dust guard for refill swaps. THORChain's hard network floor
+// (recommended_min_amount_in ~0.8 USDC) sits well below this, but the fixed
+// outbound fee (~136.6k sats) makes sub-2-USDC swaps wasteful. A default of 5
+// USDC keeps fee overhead <= ~5% (decided 2026-12-24, Chris).
+export const DEFAULT_REFILL_MIN_USDC = 5
 export const DEFAULT_REFILL_MAX_USDC = 2000
 export const DEFAULT_MIN_EXPIRY_MARGIN_S = 120
 export const DEFAULT_WATCH_INTERVAL_S = 5
